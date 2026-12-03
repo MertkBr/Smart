@@ -267,9 +267,10 @@
       recognition.start();
     }
 
-    async function calcularComIA() {
+        async function calcularComIA() {
       const cfg = JSON.parse(localStorage.getItem('st_config')) || {};
-      if (!cfg.apiKey) return alert('Configure sua API Key na aba Config!');
+      const cleanKey = (cfg.apiKey || '').replace(/[\r\n\s]+/g, '');
+      if (!cleanKey) return alert('Configure sua API Key na aba Config!');
       const pedido = document.getElementById('prompt-input').value.trim();
       if (!pedido) return alert('Descreva o servico primeiro.');
       const status = document.getElementById('ai-status');
@@ -279,8 +280,18 @@
       try {
         const res = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey.trim() },
-          body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'system', content: sys }, { role: 'user', content: pedido }], temperature: 0.1 })
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + cleanKey
+          },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            messages: [
+              { role: 'system', content: sys },
+              { role: 'user', content: pedido }
+            ],
+            temperature: 0.1
+          })
         });
         const data = await res.json();
         if (data.error) throw new Error(data.error.message);
@@ -288,8 +299,11 @@
         currentItems = JSON.parse(raw).itens || [];
         renderItems();
         status.innerText = 'Calculado com sucesso!';
-      } catch (err) { status.innerText = 'Erro: ' + err.message; }
-    }
+      } catch (err) {
+        status.innerText = 'Erro: ' + err.message;
+      }
+        }
+    
 
     function renderItems() {
       const box = document.getElementById('items-list');
