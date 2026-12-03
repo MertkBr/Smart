@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
@@ -65,7 +65,7 @@
     <div id="tab-orcamento" class="section active">
       <div class="card">
         <h2>1. Calcular Automatico com IA</h2>
-        <textarea id="prompt-input" rows="3" placeholder="Toque aqui e use o microfone do teclado ou digite os servicos..."></textarea>
+        <textarea id="prompt-input" rows="3" placeholder="Ex: Instalar 1 chuveiro e 2 tomadas triplas..."></textarea>
         <div class="btn-row">
           <button type="button" class="btn btn-mic" id="btn-mic" onclick="toggleMic()">🎙️ Falar</button>
           <button type="button" class="btn btn-primary" onclick="calcularComIA()">⚡ Calcular com IA</button>
@@ -75,9 +75,7 @@
       <div class="card">
         <h2>2. Tarefas e Valores (Manual ou IA)</h2>
         <div class="manual-box">
-          <select id="quick-service-select">
-            <option value="">-- Escolher servico da tabela --</option>
-          </select>
+          <select id="quick-service-select"><option value="">-- Escolher servico da tabela --</option></select>
           <button type="button" class="btn btn-primary btn-sm" onclick="addFromSelect()">+ Add</button>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -117,8 +115,8 @@
     </div>
     <div id="tab-config" class="section">
       <div class="card">
-        <h2>Chave API DeepSeek</h2>
-        <label>API Key (Salva apenas neste celular)</label><input type="password" id="cfg-apikey" placeholder="sk-...">
+        <h2>Chave API Groq (Gratuita)</h2>
+        <label>API Key (gsk_...)</label><input type="password" id="cfg-apikey" placeholder="gsk_...">
       </div>
       <div class="card">
         <h2>Dados do Eletricista</h2>
@@ -136,7 +134,7 @@
     <button class="tab-btn" onclick="switchTab('tabela', this)">📋 Tabela</button>
     <button class="tab-btn" onclick="switchTab('config', this)">⚙️ Config</button>
   </nav>
-  <div id="print-area">
+    <div id="print-area">
     <div class="os-header">
       <div><h1 id="os-biz-name" style="font-size:1.4rem;">Smart Tec ⚡</h1><p id="os-biz-doc" style="font-size:0.85rem;"></p><p id="os-biz-tel" style="font-size:0.85rem;"></p></div>
       <div style="text-align:right;"><strong>ORDEM DE SERVICO / ORCAMENTO</strong><p id="os-data" style="font-size:0.85rem;"></p><p id="os-validade" style="font-size:0.85rem; font-weight:bold;"></p></div>
@@ -154,6 +152,7 @@
     <div class="os-notes"><p id="os-extra-obs" style="margin-bottom:4px;"></p><p id="os-fixed-obs"></p><p id="os-pix-info" style="margin-top:4px; font-weight:bold;"></p></div>
     <div class="os-sign"><div id="os-sign-tech">Smart Tec ⚡</div><div>Assinatura do Cliente</div></div>
   </div>
+
   <script>
     const DEFAULT_PRICES = [
       { id: 1, name: "Instalacao de chuveiro", price: 120.00, rule: "Valor fixo por unidade" },
@@ -172,12 +171,10 @@
     let priceTable = JSON.parse(localStorage.getItem('st_prices')) || DEFAULT_PRICES;
     let currentItems = [];
 
-
     function getEndOfMonthString() {
       const now = new Date();
       return new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString('pt-BR');
     }
-
 
     window.onload = () => {
       loadConfig();
@@ -185,13 +182,13 @@
       document.getElementById('validade-badge').innerText = 'Valido ate ' + getEndOfMonthString();
     };
 
-
     function switchTab(tab, btn) {
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + tab).classList.add('active');
       btn.classList.add('active');
     }
+
     function loadConfig() {
       const cfg = JSON.parse(localStorage.getItem('st_config')) || {};
       document.getElementById('cfg-apikey').value = cfg.apiKey || '';
@@ -202,7 +199,6 @@
       document.getElementById('cfg-obs').value = cfg.obs || 'Orcamento referente exclusivamente a mao de obra (materiais por conta do cliente).';
       document.getElementById('header-biz-name').innerText = cfg.nome || 'Smart Tec ⚡';
     }
-
 
     function saveConfig() {
       const cfg = {
@@ -217,9 +213,7 @@
       document.getElementById('header-biz-name').innerText = cfg.nome;
       alert('Configuracoes salvas!');
     }
-
-
-    function renderPriceTable() {
+        function renderPriceTable() {
       const list = document.getElementById('price-table-list');
       const sel = document.getElementById('quick-service-select');
       list.innerHTML = '';
@@ -231,7 +225,6 @@
       localStorage.setItem('st_prices', JSON.stringify(priceTable));
     }
 
-
     function addFromSelect() {
       const idx = document.getElementById('quick-service-select').value;
       if (idx === '') return alert('Selecione um servico na lista primeiro.');
@@ -240,7 +233,6 @@
       document.getElementById('quick-service-select').value = '';
       renderItems();
     }
-
 
     function addServicePrice() {
       const name = document.getElementById('new-srv-name').value.trim();
@@ -254,32 +246,28 @@
       renderPriceTable();
     }
 
-
     function deletePrice(index) {
       if (confirm('Remover este servico?')) { priceTable.splice(index, 1); renderPriceTable(); }
     }
 
-
     function resetDefaultPrices() {
       if (confirm('Restaurar tabela original?')) { priceTable = [...DEFAULT_PRICES]; renderPriceTable(); }
     }
+
     let recognition, isRecording = false;
     function toggleMic() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert('Dica: Como o arquivo esta rodando localmente no celular, toque na caixa de texto acima e use o botao de microfone do proprio teclado do Android!');
-        return;
-      }
+      if (!SpeechRecognition) return alert('Use o microfone do teclado do celular na caixa de texto.');
       if (isRecording) { recognition.stop(); return; }
       recognition = new SpeechRecognition();
       recognition.lang = 'pt-BR';
       recognition.onstart = () => { isRecording = true; document.getElementById('btn-mic').classList.add('recording'); document.getElementById('btn-mic').innerText = '🛑 Ouvindo...'; };
       recognition.onresult = (e) => { const txt = e.results[0][0].transcript; const inp = document.getElementById('prompt-input'); inp.value = inp.value ? inp.value + ' ' + txt : txt; };
-      recognition.onerror = () => { alert('O Chrome bloqueou o microfone no modo arquivo local (file://). Use o microfone do teclado do seu celular na caixa de texto acima!'); };
       recognition.onend = () => { isRecording = false; document.getElementById('btn-mic').classList.remove('recording'); document.getElementById('btn-mic').innerText = '🎙️ Falar'; };
-      try { recognition.start(); } catch(e) { alert('Use o microfone do teclado do seu celular na caixa de texto!'); }
+      recognition.start();
     }
-       async function calcularComIA() {
+
+    async function calcularComIA() {
       const cfg = JSON.parse(localStorage.getItem('st_config')) || {};
       if (!cfg.apiKey) return alert('Configure sua API Key na aba Config!');
       const pedido = document.getElementById('prompt-input').value.trim();
@@ -291,18 +279,8 @@
       try {
         const res = await fetch(url, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + cfg.apiKey.trim()
-          },
-          body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
-            messages: [
-              { role: 'system', content: sys },
-              { role: 'user', content: pedido }
-            ],
-            temperature: 0.1
-          })
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey.trim() },
+          body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'system', content: sys }, { role: 'user', content: pedido }], temperature: 0.1 })
         });
         const data = await res.json();
         if (data.error) throw new Error(data.error.message);
@@ -310,11 +288,8 @@
         currentItems = JSON.parse(raw).itens || [];
         renderItems();
         status.innerText = 'Calculado com sucesso!';
-      } catch (err) {
-        status.innerText = 'Erro: ' + err.message;
-      }
+      } catch (err) { status.innerText = 'Erro: ' + err.message; }
     }
-
 
     function renderItems() {
       const box = document.getElementById('items-list');
@@ -325,7 +300,6 @@
       calcTotal();
     }
 
-
     function addItem() { currentItems.push({ descricao: '', quantidade: 1, valor_unitario: 0 }); renderItems(); }
     function updateItem(idx, field, val) { currentItems[idx][field] = val || 0; calcTotal(); }
     function removeItem(idx) { currentItems.splice(idx, 1); renderItems(); }
@@ -334,7 +308,6 @@
       document.getElementById('total-geral').innerText = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
       return total;
     }
-
 
     function limparOrcamento() {
       document.getElementById('prompt-input').value = '';
@@ -346,7 +319,6 @@
       currentItems = [];
       renderItems();
     }
-
 
     function gerarOS() {
       const cfg = JSON.parse(localStorage.getItem('st_config')) || {};
