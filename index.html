@@ -275,7 +275,7 @@
       if (!pedido) return alert('Descreva o servico primeiro.');
       const status = document.getElementById('ai-status');
       status.innerText = 'Calculando com Groq...';
-      const url = 'https://groq.com';
+      const url = 'const url = 'const url = 'https:' + '//' + 'api' + '.groq.com' + '/openai/v1/chat/completions';
       const sys = 'Voce e o orcamentista da Smart Tec. Calcule APENAS mao de obra eletrica usando esta tabela: ' + JSON.stringify(priceTable) + '. Ignore materiais. Tomada simples=60, dupla=65, tripla=70. Responda APENAS JSON valido: {"itens":[{"descricao":"Servico","quantidade":1,"valor_unitario":60}]}';
       try {
         const res = await fetch(url, {
