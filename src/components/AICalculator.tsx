@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Calculator, Plus, Minus, Multiply, Divide, Equal } from 'lucide-react'
-import { grokService } from '@/services/grok'
+import { geminiService } from '@/services/gemini'
 
 export default function AICalculator() {
   const [expression, setExpression] = useState('')
@@ -16,13 +16,13 @@ export default function AICalculator() {
     setError('')
 
     try {
-      const response = await grokService.calculate(expression)
+      const response = await geminiService.calculate(expression)
       setResult(response)
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Erro ao conectar com a IA Grok. Verifique sua chave de API.'
+          : 'Erro ao conectar com a IA Gemini. Verifique sua chave de API.'
       )
     } finally {
       setLoading(false)
@@ -42,7 +42,7 @@ export default function AICalculator() {
           </div>
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Calculador IA</h2>
-            <p className="text-sm text-gray-500">Potencializado por Grok (xAI)</p>
+            <p className="text-sm text-gray-500">Potencializado por Gemini (Google)</p>
           </div>
         </div>
 
@@ -137,17 +137,17 @@ export default function AICalculator() {
         </div>
       )}
 
-      {!import.meta.env.VITE_XAI_API_KEY && (
+      {!import.meta.env.VITE_GEMINI_API_KEY && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
           <h3 className="text-sm font-semibold text-amber-800 mb-2">⚠️ Chave de API não configurada</h3>
           <p className="text-sm text-amber-700">
             Crie um arquivo <code className="bg-amber-100 px-1 py-0.5 rounded">.env</code> na raiz do projeto com:
           </p>
           <code className="block bg-amber-100 px-2 py-1 rounded text-sm text-amber-800 mt-2">
-            VITE_XAI_API_KEY=sua_chave_aqui
+            VITE_GEMINI_API_KEY=sua_chave_aqui
           </code>
           <p className="text-xs text-amber-600 mt-2">
-            Obtenha sua chave em: https://console.x.ai/
+            Obtenha sua chave gratuitamente em: https://aistudio.google.com/
           </p>
         </div>
       )}
