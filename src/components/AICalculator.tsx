@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Calculator, Plus, Minus, Multiply, Divide, Equal } from 'lucide-react'
+import { Calculator, Plus, Minus, X, Divide, Equal } from 'lucide-react'
 import { geminiService } from '@/services/gemini'
 
 export default function AICalculator() {
@@ -84,7 +84,7 @@ export default function AICalculator() {
               disabled={loading}
               className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:pointer-events-none transition-colors"
             >
-              <Multiply size={18} />
+              <X size={18} />
             </button>
             <button
               type="button"
