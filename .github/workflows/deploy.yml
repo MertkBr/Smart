@@ -26,12 +26,18 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install dependencies
+      - name: Diagnóstico
         run: |
+          echo "=== arquivos ==="
+          ls -la
           echo "=== package.json ==="
           cat package.json
-          echo "=== npm install ==="
-          npm install --no-audit --no-fund
+          echo "=== node/npm ==="
+          node --version
+          npm --version
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
 
       - name: Build
         run: npx vite build
