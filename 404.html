@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart App</title>
+  </head>
+  <body>
+    <script>
+      // Redireciona para o index.html preservando a hash (para HashRouter)
+      const path = window.location.pathname
+      const hash = window.location.hash
+      window.location.replace(hash || '/')
+    </script>
+  </body>
+</html>
