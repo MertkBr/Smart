@@ -258,7 +258,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 1000 }
+          generationConfig: { temperature: 0.1, maxOutputTokens: 1000, responseMimeType: 'application/json' }
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -410,14 +410,53 @@
       try {
         const rawText = await geminiGenerate(cleanKey, sys + '\n\nPedido do cliente: ' + pedido);
         let raw = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-        // Extrai o bloco JSON mesmo se a IA responder com texto antes/depois
-        const start = raw.indexOf('{');
-        const end = raw.lastIndexOf('}');
-        if (start !== -1 && end !== -1 && end > start) {
-          raw = raw.slice(start, end + 1);
+        // Extrai o primeiro objeto JSON válido, ignorando texto antes/depois.
+        // Se um bloco falhar, tenta a partir do próximo '{'.
+        function extractFirstJson(text) {
+          let from = 0;
+          while (from < text.length) {
+            const start = text.indexOf('{', from);
+            if (start === -1) break;
+            let depth = 0;
+            let inString = false;
+            let escaped = false;
+            for (let i = start; i < text.length; i++) {
+              const ch = text[i];
+              if (escaped) { escaped = false; continue; }
+              if (ch === '\\') { escaped = true; continue; }
+              if (ch === '"') { inString = !inString; continue; }
+              if (inString) continue;
+              if (ch === '{') depth++;
+              if (ch === '}') {
+                depth--;
+                if (depth === 0) {
+                  try { return JSON.parse(text.slice(start, i + 1)); }
+                  catch (e) { break; }
+                }
+              }
+            }
+            from = start + 1;
+          }
+          return null;
         }
-        const parsed = JSON.parse(raw);
-        currentItems = parsed.itens || parsed.items || [];
+        function toNum(v, fallback) {
+          if (typeof v === 'number') return isNaN(v) ? fallback : v;
+          if (typeof v === 'string') {
+            const n = parseFloat(v.replace(/\./g, '').replace(',', '.'));
+            return isNaN(n) ? fallback : n;
+          }
+          return fallback;
+        }
+        let parsed = extractFirstJson(raw);
+        if (!parsed) parsed = JSON.parse(raw);
+        const list = parsed.itens || parsed.items || parsed.itens_calculados || [];
+        currentItems = list.map(function(it) {
+          return {
+            descricao: String(it.descricao || it.description || it.servico || 'Servico'),
+            quantidade: toNum(it.quantidade || it.quantity || it.qtd, 1) || 1,
+            valor_unitario: toNum(it.valor_unitario || it.valor || it.price || it.preco, 0) || 0
+          };
+        });
         renderItems();
         status.style.color = 'var(--success)';
         status.innerText = 'Calculado com sucesso!';
@@ -433,17 +472,25 @@
         }
     
 
+    function escapeAttr(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function renderItems() {
       const box = document.getElementById('items-list');
       box.innerHTML = '';
       currentItems.forEach((item, idx) => {
-        box.innerHTML += '<div class="item-row"><input type="text" value="' + item.descricao + '" placeholder="Descricao" onchange="updateItem(' + idx + ',\'descricao\',this.value)"><input type="number" value="' + item.quantidade + '" min="1" onchange="updateItem(' + idx + ',\'quantidade\',parseFloat(this.value))"><input type="number" value="' + item.valor_unitario + '" step="0.01" onchange="updateItem(' + idx + ',\'valor_unitario\',parseFloat(this.value))"><button type="button" class="btn-del" onclick="removeItem(' + idx + ')">X</button></div>';
+        box.innerHTML += '<div class="item-row"><input type="text" value="' + escapeAttr(item.descricao) + '" placeholder="Descricao" onchange="updateItem(' + idx + ',\'descricao\',this.value)"><input type="number" value="' + item.quantidade + '" min="1" onchange="updateItem(' + idx + ',\'quantidade\',parseFloat(this.value))"><input type="number" value="' + item.valor_unitario + '" step="0.01" onchange="updateItem(' + idx + ',\'valor_unitario\',parseFloat(this.value))"><button type="button" class="btn-del" onclick="removeItem(' + idx + ')">X</button></div>';
       });
       calcTotal();
     }
 
     function addItem() { currentItems.push({ descricao: '', quantidade: 1, valor_unitario: 0 }); renderItems(); }
-    function updateItem(idx, field, val) { currentItems[idx][field] = val || 0; calcTotal(); }
+    function updateItem(idx, field, val) {
+      if (field === 'descricao') { currentItems[idx][field] = val; }
+      else { currentItems[idx][field] = isNaN(val) ? 0 : val; }
+      calcTotal();
+    }
     function removeItem(idx) { currentItems.splice(idx, 1); renderItems(); }
     function calcTotal() {
       const total = currentItems.reduce((a, b) => a + ((b.quantidade || 0) * (b.valor_unitario || 0)), 0);
