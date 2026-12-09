@@ -124,8 +124,13 @@ class GeminiService {
         return await this.callModel(apiKey, model, expression)
       } catch (err) {
         lastError = err instanceof Error ? err : new Error(String(err))
-        // Se o erro for 404 (modelo não encontrado) ou 400 (modalidade não suportada), tenta o próximo
-        if (lastError.message.includes('404') || lastError.message.includes('400')) {
+        // Se o erro for 404 (modelo não encontrado), 400 (modalidade não suportada)
+        // ou 503 (servidor sobrecarregado), tenta o próximo modelo
+        if (
+          lastError.message.includes('404') ||
+          lastError.message.includes('400') ||
+          lastError.message.includes('503')
+        ) {
           continue
         }
         // Para outros erros (chave inválida, cota, etc.), não adianta trocar de modelo
