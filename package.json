@@ -8,10 +8,13 @@
     "build": "tsc && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "playwright test --config playwright-dyad.config.ts"
+    "test": "playwright test --config playwright-dyad.config.ts",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist"
   },
   "dependencies": {
     "@playwright/test": "^1.65.2",
+    "gh-pages": "^6.3.0",
     "lucide-react": "^0.453.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
