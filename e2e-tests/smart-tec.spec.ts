@@ -104,6 +104,35 @@ test('campos alternativos e valor com vírgula são normalizados', async ({ page
   await expect(frame.getByText('R$ 60,00')).toBeVisible();
 });
 
+test('segundo cálculo ACRESCENTA aos itens (não substitui)', async ({ page }) => {
+  // Primeiro cálculo: 1 tomada simples (R$60)
+  const frame = await setupMock(
+    page,
+    '{"itens":[{"descricao":"Tomada simples","quantidade":1,"valor_unitario":60}]}'
+  );
+  await expect(frame.getByText('Calculado com sucesso!')).toBeVisible({ timeout: 10000 });
+  await expect(frame.getByText('R$ 60,00')).toBeVisible();
+
+  // Segundo cálculo: instalar 1 chuveiro (R$120) — deve SOMAR, total R$180
+  await page.route('**/v1beta/models/gemini-2.5-flash:generateContent*', async (route: any) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        geminiResponse('{"itens":[{"descricao":"Instalacao de chuveiro","quantidade":1,"valor_unitario":120}]}')
+      ),
+    });
+  });
+  await frame.getByPlaceholder(/Instalar 1 chuveiro/).fill('instalar 1 chuveiro');
+  await frame.getByRole('button', { name: /Calcular com IA/ }).click();
+
+  await expect(frame.getByText(/acrescentado/)).toBeVisible({ timeout: 10000 });
+  await expect(frame.getByText('R$ 180,00')).toBeVisible();
+  // Os dois itens continuam na lista
+  await expect(frame.locator('input[value="Tomada simples"]')).toBeVisible();
+  await expect(frame.locator('input[value="Instalacao de chuveiro"]')).toBeVisible();
+});
+
 test('aba Config mostra campo da chave Gemini e botão testar', async ({ page }) => {
   await page.goto('/');
   const frame = page.frameLocator('iframe[title*="Smart Tec"]');
