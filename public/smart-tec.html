@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Tec - Orcamentos e OS</title>
+  <style>
+    :root { --primary: #f59e0b; --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --border: #334155; --success: #10b981; --danger: #ef4444; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header { background: var(--card); padding: 16px; border-bottom: 2px solid var(--primary); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    header h1 { font-size: 1.2rem; color: var(--primary); }
+    header span { font-size: 0.75rem; color: var(--muted); }
+    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .tabs { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); z-index: 20; }
+    .tab-btn { flex: 1; padding: 14px 4px; background: none; border: none; color: var(--muted); font-size: 0.85rem; font-weight: bold; cursor: pointer; }
+    .tab-btn.active { color: var(--primary); border-top: 2px solid var(--primary); background: rgba(245, 158, 11, 0.1); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .card h2 { font-size: 1rem; margin-bottom: 10px; color: var(--primary); }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    input, textarea, select { width: 100%; padding: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 0.95rem; }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    button.btn { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; font-size: 0.9rem; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #000; }
+    .btn-mic { background: #3b82f6; color: #fff; }
+    .btn-mic.recording { background: var(--danger); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 12px; font-size: 0.85rem; flex: initial; }
+    .manual-box { display: flex; gap: 6px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .manual-box select { flex: 1; padding: 8px; font-size: 0.85rem; }
+    .item-row { display: grid; grid-template-columns: 1fr 52px 80px 30px; gap: 6px; align-items: center; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .item-row input { padding: 6px; font-size: 0.85rem; }
+    .btn-del { background: var(--danger); color: #fff; border: none; border-radius: 6px; height: 32px; cursor: pointer; }
+    .total-box { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 2px dashed var(--border); font-weight: bold; }
+    .total-box span:last-child { color: var(--success); font-size: 1.25rem; }
+    .price-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+    .price-item small { color: var(--muted); font-size: 0.75rem; display: block; }
+    .price-tag { color: var(--primary); font-weight: bold; white-space: nowrap; }
+    .status { font-size: 0.85rem; margin-top: 8px; color: var(--primary); text-align: center; }
+    #print-area { display: none; }
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      header, .container, .tabs { display: none !important; }
+      #print-area { display: block !important; padding: 20px; color: #111; }
+      .os-header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 14px; }
+      .os-box { border: 1px solid #ccc; padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 0.9rem; }
+      table.os-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 0.9rem; }
+      table.os-table th, table.os-table td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+      .os-total { text-align: right; font-size: 1.15rem; font-weight: bold; margin-bottom: 14px; }
+      .os-notes { font-size: 0.8rem; background: #f3f4f6; padding: 10px; border-left: 3px solid #000; margin-bottom: 30px; }
+      .os-sign { display: flex; justify-content: space-between; margin-top: 40px; gap: 30px; }
+      .os-sign div { flex: 1; border-top: 1px solid #000; text-align: center; padding-top: 6px; font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1 id="header-biz-name">Smart Tec ⚡</h1><span>Orcamento de Mao de Obra Eletrica</span></div>
+    <span id="validade-badge"></span>
+  </header>
+  <div class="container">
+    <div id="tab-orcamento" class="section active">
+      <div class="card">
+        <h2>1. Calcular Automatico com IA</h2>
+        <textarea id="prompt-input" rows="3" placeholder="Ex: Instalar 1 chuveiro e 2 tomadas triplas..."></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn btn-mic" id="btn-mic" onclick="toggleMic()">🎙️ Falar</button>
+          <button type="button" class="btn btn-primary" onclick="calcularComIA()">⚡ Calcular com IA</button>
+        </div>
+        <div id="ai-status" class="status"></div>
+      </div>
+      <div class="card">
+        <h2>2. Tarefas e Valores (Manual ou IA)</h2>
+        <div class="manual-box">
+          <select id="quick-service-select"><option value="">-- Escolher servico da tabela --</option></select>
+          <button type="button" class="btn btn-primary btn-sm" onclick="addFromSelect()">+ Add</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.75rem; color:var(--muted);">Servico | Qtd | Valor Unit. (R$)</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addItem()">+ Linha em Branco</button>
+        </div>
+        <div id="items-list"></div>
+        <div class="total-box"><span>TOTAL MAO DE OBRA:</span><span id="total-geral">R$ 0,00</span></div>
+      </div>
+      <div class="card">
+        <h2>3. Dados do Cliente</h2>
+        <label>Nome do Cliente</label><input type="text" id="cli-nome" placeholder="Nome completo">
+        <label>Telefone / WhatsApp</label><input type="tel" id="cli-tel" placeholder="(00) 00000-0000">
+        <label>Endereco do Servico</label><input type="text" id="cli-end" placeholder="Rua, numero, bairro">
+        <label>Observacoes Adicionais (Opcional)</label><input type="text" id="cli-obs" placeholder="Ex: Acrescimo no QDC...">
+        <div class="btn-row" style="margin-top:16px;">
+          <button type="button" class="btn btn-outline" onclick="limparOrcamento()">Limpar</button>
+          <button type="button" class="btn btn-success" onclick="gerarOS()">📄 Gerar OS</button>
+        </div>
+      </div>
+    </div>
+    <div id="tab-tabela" class="section">
+      <div class="card">
+        <h2>Cadastrar Novo Servico</h2>
+        <label>Nome do Servico</label><input type="text" id="new-srv-name" placeholder="Ex: Ventilador de teto">
+        <label>Valor Base (R$)</label><input type="number" id="new-srv-price" step="0.01" placeholder="80.00">
+        <label>Regra para IA (Opcional)</label><input type="text" id="new-srv-rule" placeholder="Ex: Por unidade">
+        <div class="btn-row"><button type="button" class="btn btn-primary" onclick="addServicePrice()">Salvar na Tabela</button></div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h2 style="margin:0;">Minha Tabela</h2>
+          <button type="button" class="btn btn-outline btn-sm" onclick="resetDefaultPrices()">Restaurar Padrao</button>
+        </div>
+        <div id="price-table-list"></div>
+      </div>
+    </div>
+    <div id="tab-config" class="section">
+      <div class="card">
+        <h2>Chave API Groq (Gratuita)</h2>
+        <label>API Key (gsk_...)</label><input type="password" id="cfg-apikey" placeholder="gsk_...">
+        <p style="font-size:0.75rem; color:var(--muted); margin-top:6px;">Obtenha gratuitamente em: console.groq.com → API Keys. A chave começa com <strong>gsk_</strong>. Não use a chave do Gemini (AIza...) aqui.</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-outline" id="btn-test-key" onclick="testarConexao()">🔌 Testar conexão</button>
+        </div>
+        <div id="test-status" class="status"></div>
+      </div>
+      <div class="card">
+        <h2>Dados do Eletricista</h2>
+        <label>Nome Profissional / Empresa</label><input type="text" id="cfg-nome" value="Smart Tec ⚡">
+        <label>CPF ou CNPJ / MEI</label><input type="text" id="cfg-doc" placeholder="000.000.000-00">
+        <label>Telefone / WhatsApp</label><input type="tel" id="cfg-tel" placeholder="(00) 00000-0000">
+        <label>Chave Pix para Pagamento</label><input type="text" id="cfg-pix" placeholder="CPF, Celular ou E-mail">
+        <label>Observacao Fixa no Rodape da OS</label><textarea id="cfg-obs" rows="2">Orcamento referente exclusivamente a mao de obra (materiais por conta do cliente).</textarea>
+        <div class="btn-row"><button type="button" class="btn btn-success" onclick="saveConfig()">Salvar Configuracoes</button></div>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('orcamento', this)">⚡ Orcamento</button>
+    <button class="tab-btn" onclick="switchTab('tabela', this)">📋 Tabela</button>
+    <button class="tab-btn" onclick="switchTab('config', this)">⚙️ Config</button>
+  </nav>
+    <div id="print-area">
+    <div class="os-header">
+      <div><h1 id="os-biz-name" style="font-size:1.4rem;">Smart Tec ⚡</h1><p id="os-biz-doc" style="font-size:0.85rem;"></p><p id="os-biz-tel" style="font-size:0.85rem;"></p></div>
+      <div style="text-align:right;"><strong>ORDEM DE SERVICO / ORCAMENTO</strong><p id="os-data" style="font-size:0.85rem;"></p><p id="os-validade" style="font-size:0.85rem; font-weight:bold;"></p></div>
+    </div>
+    <div class="os-box">
+      <p><strong>Cliente:</strong> <span id="os-cli-nome"></span></p>
+      <p><strong>Telefone:</strong> <span id="os-cli-tel"></span></p>
+      <p><strong>Endereco:</strong> <span id="os-cli-end"></span></p>
+    </div>
+    <table class="os-table">
+      <thead><tr><th>Descricao do Servico (Mao de Obra)</th><th style="width:55px; text-align:center;">Qtd</th><th style="width:95px; text-align:right;">Unitario</th><th style="width:105px; text-align:right;">Subtotal</th></tr></thead>
+      <tbody id="os-items-body"></tbody>
+    </table>
+    <div class="os-total">TOTAL MAO DE OBRA: <span id="os-total-val"></span></div>
+    <div class="os-notes"><p id="os-extra-obs" style="margin-bottom:4px;"></p><p id="os-fixed-obs"></p><p id="os-pix-info" style="margin-top:4px; font-weight:bold;"></p></div>
+    <div class="os-sign"><div id="os-sign-tech">Smart Tec ⚡</div><div>Assinatura do Cliente</div></div>
+  </div>
+
+  <script>
+    const DEFAULT_PRICES = [
+      { id: 1, name: "Instalacao de chuveiro", price: 120.00, rule: "Valor fixo por unidade" },
+      { id: 2, name: "Puxar tomadas e interruptores", price: 60.00, rule: "Por ponto puxado" },
+      { id: 3, name: "Tomada simples", price: 60.00, rule: "1 modulo" },
+      { id: 4, name: "Tomada dupla", price: 65.00, rule: "Base R$60 + R$5 pelo modulo adicional" },
+      { id: 5, name: "Tomada tripla", price: 70.00, rule: "Base R$60 + R$5 por cada modulo adicional (2x R$5)" },
+      { id: 6, name: "Troca de disjuntor", price: 40.00, rule: "Apenas troca por unidade" },
+      { id: 7, name: "Montagem quadro QDC", price: 350.00, rule: "Base R$350, podendo ter acrescimo pela complexidade" },
+      { id: 8, name: "Montagem de padrao de entrada", price: 350.00, rule: "Caixa de entrada antes do QDC" },
+      { id: 9, name: "Troca de luminaria (sobrepor ou embutir)", price: 60.00, rule: "Apenas substituicao" },
+      { id: 10, name: "Instalacao de luminaria de embutir", price: 100.00, rule: "De R$100 a R$200 dependendo do tamanho" },
+      { id: 11, name: "Instalacao de refletores e holofotes", price: 60.00, rule: "Por unidade" },
+      { id: 12, name: "Instalacao de fotocelula", price: 60.00, rule: "Por unidade" }
+    ];
+    let priceTable = JSON.parse(localStorage.getItem('st_prices')) || DEFAULT_PRICES;
+    let currentItems = [];
+
+    function getEndOfMonthString() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth() + 1, 0).toLocaleDateString('pt-BR');
+    }
+
+    window.onload = () => {
+      loadConfig();
+      renderPriceTable();
+      document.getElementById('validade-badge').innerText = 'Valido ate ' + getEndOfMonthString();
+    };
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function loadConfig() {
+      const cfg = JSON.parse(localStorage.getItem('st_config')) || {};
+      document.getElementById('cfg-apikey').value = cfg.apiKey || '';
+      document.getElementById('cfg-nome').value = cfg.nome || 'Smart Tec ⚡';
+      document.getElementById('cfg-doc').value = cfg.doc || '';
+      document.getElementById('cfg-tel').value = cfg.tel || '';
+      document.getElementById('cfg-pix').value = cfg.pix || '';
+      document.getElementById('cfg-obs').value = cfg.obs || 'Orcamento referente exclusivamente a mao de obra (materiais por conta do cliente).';
+      document.getElementById('header-biz-name').innerText = cfg.nome || 'Smart Tec ⚡';
+    }
+
+    function saveConfig() {
+      const cfg = {
+        apiKey: document.getElementById('cfg-apikey').value.trim(),
+        nome: document.getElementById('cfg-nome').value.trim() || 'Smart Tec ⚡',
+        doc: document.getElementById('cfg-doc').value.trim(),
+        tel: document.getElementById('cfg-tel').value.trim(),
+        pix: document.getElementById('cfg-pix').value.trim(),
+        obs: document.getElementById('cfg-obs').value.trim()
+      };
+      localStorage.setItem('st_config', JSON.stringify(cfg));
+      document.getElementById('header-biz-name').innerText = cfg.nome;
+      alert('Configuracoes salvas!');
+    }
+
+    function getCleanGroqKey() {
+      const raw = document.getElementById('cfg-apikey').value || '';
+      return raw.replace(/[\r\n\s]+/g, '').trim();
+    }
+
+    async function testarConexao() {
+      const status = document.getElementById('test-status');
+      const btn = document.getElementById('btn-test-key');
+      const key = getCleanGroqKey();
+
+      if (!key) {
+        status.style.color = 'var(--danger)';
+        status.innerText = 'Cole sua chave Groq (gsk_...) primeiro.';
+        return;
+      }
+      if (key.startsWith('AIza')) {
+        status.style.color = 'var(--danger)';
+        status.innerText = 'Esta é uma chave do Gemini, não da Groq. Crie uma chave em console.groq.com (começa com gsk_).';
+        return;
+      }
+      if (!key.startsWith('gsk_')) {
+        status.style.color = 'var(--danger)';
+        status.innerText = 'A chave da Groq deve começar com gsk_. Verifique se colou a chave completa.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Testando...';
+      status.style.color = 'var(--primary)';
+      status.innerText = 'Testando conexão com a Groq...';
+
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/models', {
+          headers: { 'Authorization': 'Bearer ' + key }
+        });
+        if (res.ok) {
+          status.style.color = 'var(--success)';
+          status.innerText = '✅ Conexão funcionando! Chave válida. Clique em Salvar Configurações.';
+        } else if (res.status === 401) {
+          status.style.color = 'var(--danger)';
+          status.innerText = '❌ Chave inválida (401). Gere uma nova chave em console.groq.com.';
+        } else {
+          const data = await res.json().catch(() => ({}));
+          status.style.color = 'var(--danger)';
+          status.innerText = '❌ Erro ' + res.status + ': ' + ((data.error && data.error.message) || res.statusText);
+        }
+      } catch (err) {
+        status.style.color = 'var(--danger)';
+        status.innerText = '❌ Erro de rede: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '🔌 Testar conexão';
+      }
+    }
+        function renderPriceTable() {
+      const list = document.getElementById('price-table-list');
+      const sel = document.getElementById('quick-service-select');
+      list.innerHTML = '';
+      sel.innerHTML = '<option value="">-- Escolher servico da tabela --</option>';
+      priceTable.forEach((item, index) => {
+        list.innerHTML += '<div class="price-item"><div><strong>' + item.name + '</strong><small>' + (item.rule || '') + '</small></div><div style="display:flex;align-items:center;gap:8px;"><span class="price-tag">R$ ' + item.price.toFixed(2).replace('.', ',') + '</span><button class="btn-del" style="width:28px;height:28px;" onclick="deletePrice(' + index + ')">X</button></div></div>';
+        sel.innerHTML += '<option value="' + index + '">' + item.name + ' - R$ ' + item.price.toFixed(2).replace('.', ',') + '</option>';
+      });
+      localStorage.setItem('st_prices', JSON.stringify(priceTable));
+    }
+
+    function addFromSelect() {
+      const idx = document.getElementById('quick-service-select').value;
+      if (idx === '') return alert('Selecione um servico na lista primeiro.');
+      const srv = priceTable[idx];
+      currentItems.push({ descricao: srv.name, quantidade: 1, valor_unitario: srv.price });
+      document.getElementById('quick-service-select').value = '';
+      renderItems();
+    }
+
+    function addServicePrice() {
+      const name = document.getElementById('new-srv-name').value.trim();
+      const price = parseFloat(document.getElementById('new-srv-price').value);
+      const rule = document.getElementById('new-srv-rule').value.trim();
+      if (!name || isNaN(price)) return alert('Preencha nome e valor.');
+      priceTable.push({ id: Date.now(), name, price, rule });
+      document.getElementById('new-srv-name').value = '';
+      document.getElementById('new-srv-price').value = '';
+      document.getElementById('new-srv-rule').value = '';
+      renderPriceTable();
+    }
+
+    function deletePrice(index) {
+      if (confirm('Remover este servico?')) { priceTable.splice(index, 1); renderPriceTable(); }
+    }
+
+    function resetDefaultPrices() {
+      if (confirm('Restaurar tabela original?')) { priceTable = [...DEFAULT_PRICES]; renderPriceTable(); }
+    }
+
+    let recognition, isRecording = false;
+    function toggleMic() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return alert('Use o microfone do teclado do celular na caixa de texto.');
+      if (isRecording) { recognition.stop(); return; }
+      recognition = new SpeechRecognition();
+      recognition.lang = 'pt-BR';
+      recognition.onstart = () => { isRecording = true; document.getElementById('btn-mic').classList.add('recording'); document.getElementById('btn-mic').innerText = '🛑 Ouvindo...'; };
+      recognition.onresult = (e) => { const txt = e.results[0][0].transcript; const inp = document.getElementById('prompt-input'); inp.value = inp.value ? inp.value + ' ' + txt : txt; };
+      recognition.onend = () => { isRecording = false; document.getElementById('btn-mic').classList.remove('recording'); document.getElementById('btn-mic').innerText = '🎙️ Falar'; };
+      recognition.start();
+    }
+
+        async function calcularComIA() {
+      const cfg = JSON.parse(localStorage.getItem('st_config')) || {};
+      const cleanKey = (cfg.apiKey || '').replace(/[\r\n\s]+/g, '').trim();
+      if (!cleanKey) return alert('Configure sua API Key na aba Config!');
+      if (cleanKey.startsWith('AIza')) {
+        return alert('Esta é uma chave do Gemini. Este app usa Groq: crie uma chave gsk_... em console.groq.com e salve na aba Config.');
+      }
+      if (!cleanKey.startsWith('gsk_')) {
+        return alert('Chave inválida: a chave da Groq deve começar com gsk_. Verifique na aba Config.');
+      }
+      const pedido = document.getElementById('prompt-input').value.trim();
+      if (!pedido) return alert('Descreva o servico primeiro.');
+      const status = document.getElementById('ai-status');
+      status.style.color = 'var(--primary)';
+      status.innerText = 'Calculando com Groq...';
+      const url = 'https://api.groq.com/openai/v1/chat/completions';
+      const sys = 'Voce e o orcamentista da Smart Tec. Calcule APENAS mao de obra eletrica usando esta tabela: ' + JSON.stringify(priceTable) + '. Ignore materiais. Tomada simples=60, dupla=65, tripla=70. Responda APENAS JSON valido: {"itens":[{"descricao":"Servico","quantidade":1,"valor_unitario":60}]}';
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + cleanKey
+          },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            messages: [
+              { role: 'system', content: sys },
+              { role: 'user', content: pedido }
+            ],
+            temperature: 0.1
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = (data.error && data.error.message) || ('Erro ' + res.status);
+          if (res.status === 401) throw new Error('Chave Groq inválida. Gere uma nova em console.groq.com e salve na aba Config.');
+          throw new Error(msg);
+        }
+        if (data.error) throw new Error(data.error.message);
+        let raw = data.choices[0].message.content.replace(/```json/g, '').replace(/```/g, '').trim();
+        currentItems = JSON.parse(raw).itens || [];
+        renderItems();
+        status.style.color = 'var(--success)';
+        status.innerText = 'Calculado com sucesso!';
+      } catch (err) {
+        status.style.color = 'var(--danger)';
+        status.innerText = 'Erro: ' + err.message;
+      }
+        }
+    
+
+    function renderItems() {
+      const box = document.getElementById('items-list');
+      box.innerHTML = '';
+      currentItems.forEach((item, idx) => {
+        box.innerHTML += '<div class="item-row"><input type="text" value="' + item.descricao + '" placeholder="Descricao" onchange="updateItem(' + idx + ',\'descricao\',this.value)"><input type="number" value="' + item.quantidade + '" min="1" onchange="updateItem(' + idx + ',\'quantidade\',parseFloat(this.value))"><input type="number" value="' + item.valor_unitario + '" step="0.01" onchange="updateItem(' + idx + ',\'valor_unitario\',parseFloat(this.value))"><button type="button" class="btn-del" onclick="removeItem(' + idx + ')">X</button></div>';
+      });
+      calcTotal();
+    }
+
+    function addItem() { currentItems.push({ descricao: '', quantidade: 1, valor_unitario: 0 }); renderItems(); }
+    function updateItem(idx, field, val) { currentItems[idx][field] = val || 0; calcTotal(); }
+    function removeItem(idx) { currentItems.splice(idx, 1); renderItems(); }
+    function calcTotal() {
+      const total = currentItems.reduce((a, b) => a + ((b.quantidade || 0) * (b.valor_unitario || 0)), 0);
+      document.getElementById('total-geral').innerText = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      return total;
+    }
+
+    function limparOrcamento() {
+      document.getElementById('prompt-input').value = '';
+      document.getElementById('cli-nome').value = '';
+      document.getElementById('cli-tel').value = '';
+      document.getElementById('cli-end').value = '';
+      document.getElementById('cli-obs').value = '';
+      document.getElementById('ai-status').innerText = '';
+      currentItems = [];
+      renderItems();
+    }
+
+    function gerarOS() {
+      const cfg = JSON.parse(localStorage.getItem('st_config')) || {};
+      const valid = currentItems.filter(i => i.descricao.trim() !== '');
+      if (valid.length === 0) return alert('Adicione pelo menos um servico.');
+      document.getElementById('os-biz-name').innerText = cfg.nome || 'Smart Tec ⚡';
+      document.getElementById('os-biz-doc').innerText = cfg.doc ? 'CPF/CNPJ: ' + cfg.doc : '';
+      document.getElementById('os-biz-tel').innerText = cfg.tel ? 'Contato: ' + cfg.tel : '';
+      document.getElementById('os-sign-tech').innerText = cfg.nome || 'Smart Tec ⚡';
+      document.getElementById('os-data').innerText = 'Emissao: ' + new Date().toLocaleDateString('pt-BR');
+      document.getElementById('os-validade').innerText = 'Valido ate: ' + getEndOfMonthString();
+      document.getElementById('os-cli-nome').innerText = document.getElementById('cli-nome').value || 'Nao informado';
+      document.getElementById('os-cli-tel').innerText = document.getElementById('cli-tel').value || 'Nao informado';
+      document.getElementById('os-cli-end').innerText = document.getElementById('cli-end').value || 'Nao informado';
+      const tbody = document.getElementById('os-items-body');
+      tbody.innerHTML = '';
+      valid.forEach(item => {
+        const sub = item.quantidade * item.valor_unitario;
+        tbody.innerHTML += '<tr><td>' + item.descricao + '</td><td style="text-align:center;">' + item.quantidade + '</td><td style="text-align:right;">' + item.valor_unitario.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + '</td><td style="text-align:right;">' + sub.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) + '</td></tr>';
+      });
+      document.getElementById('os-total-val').innerText = calcTotal().toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const extra = document.getElementById('cli-obs').value.trim();
+      document.getElementById('os-extra-obs').innerText = extra ? 'Obs: ' + extra : '';
+      document.getElementById('os-fixed-obs').innerText = cfg.obs || '';
+      document.getElementById('os-pix-info').innerText = cfg.pix ? 'Chave Pix: ' + cfg.pix : '';
+      window.print();
+    }
+  </script>
+</body>
+</html>
