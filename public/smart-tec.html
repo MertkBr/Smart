@@ -467,8 +467,8 @@
         const seg = Math.round((Date.now() - inicio) / 1000);
         status.innerText = '⏳ Calculando com Gemini... (' + seg + 's)';
       }, 1000);
-      const tabelaTxt = priceTable.map(function(p) { return p.name + ' = R$' + p.price.toFixed(2) + ' (' + (p.rule || '') + ')'; }).join('; ');
-      const sys = 'Voce e o orcamentista da Smart Tec. Calcule APENAS mao de obra eletrica usando SOMENTE esta tabela de precos: ' + tabelaTxt + '. Ignore materiais. Use o nome EXATO do servico da tabela na descricao. Exemplos: pedido "instalar 1 chuveiro" -> {"itens":[{"descricao":"Instalacao de chuveiro","quantidade":1,"valor_unitario":120}]}; pedido "1 tomada simples" -> {"itens":[{"descricao":"Tomada simples","quantidade":1,"valor_unitario":60}]}. IMPORTANTE: Responda SOMENTE com JSON puro, sem markdown, sem ```, sem explicacoes, sem texto antes ou depois. Formato exato: {"itens":[{"descricao":"Nome exato da tabela","quantidade":1,"valor_unitario":60}]}';
+      const tabelaTxt = priceTable.map(function(p, i) { return (i + 1) + '. ' + p.name + ' = R$' + p.price.toFixed(2) + ' (' + (p.rule || '') + ')'; }).join('\n');
+      const sys = 'Voce e o orcamentista da Smart Tec. Calcule APENAS mao de obra eletrica usando SOMENTE esta tabela de precos:\n' + tabelaTxt + '\nIgnore materiais. REGRAS OBRIGATORIAS: (1) A descricao de cada item deve ser o nome EXATO de um servico da tabela acima, copiado caractere por caractere. (2) O valor_unitario deve ser exatamente o preco daquele servico na tabela. (3) Nunca invente servicos nem precos. (4) Se o pedido nao corresponder a nenhum servico da tabela, retorne {"itens":[]}. IMPORTANTE: Responda SOMENTE com JSON puro, sem markdown, sem ```, sem explicacoes, sem texto antes ou depois. Formato: {"itens":[{"descricao":"nome exato da tabela","quantidade":1,"valor_unitario":0}]}';
       try {
         const rawText = await geminiGenerate(cleanKey, sys + '\n\nPedido do cliente: ' + pedido);
         let raw = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
@@ -512,12 +512,41 @@
         let parsed = extractFirstJson(raw);
         if (!parsed) parsed = JSON.parse(raw);
         const list = parsed.itens || parsed.items || parsed.itens_calculados || [];
-        const novosItens = list.map(function(it) {
-          return {
-            descricao: String(it.descricao || it.description || it.servico || 'Servico'),
+        // Confere cada item contra a tabela: nome e valor oficiais substituem
+        // o que a IA retornou. Item fora da tabela e descartado.
+        function normalizar(s) {
+          return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+        }
+        function buscarNaTabela(descricao) {
+          const alvo = normalizar(descricao);
+          if (!alvo) return null;
+          // 1) nome exato (ignorando acento/caixa)
+          let achado = priceTable.find(function(p) { return normalizar(p.name) === alvo; });
+          if (achado) return achado;
+          // 2) tabela contem a descricao ou vice-versa
+          achado = priceTable.find(function(p) {
+            const n = normalizar(p.name);
+            return n.includes(alvo) || alvo.includes(n);
+          });
+          if (achado) return achado;
+          // 3) palavra-chave principal em comum (ex: "chuveiro", "tomada")
+          const palavras = alvo.split(' ').filter(function(w) { return w.length > 3; });
+          for (const w of palavras) {
+            achado = priceTable.find(function(p) { return normalizar(p.name).includes(w); });
+            if (achado) return achado;
+          }
+          return null;
+        }
+        const novosItens = [];
+        list.forEach(function(it) {
+          const descBruta = String(it.descricao || it.description || it.servico || '');
+          const oficial = buscarNaTabela(descBruta);
+          if (!oficial) return; // fora da tabela: descarta
+          novosItens.push({
+            descricao: oficial.name,
             quantidade: toNum(it.quantidade || it.quantity || it.qtd, 1) || 1,
-            valor_unitario: toNum(it.valor_unitario || it.valor || it.price || it.preco, 0) || 0
-          };
+            valor_unitario: oficial.price
+          });
         });
         // ACUMULA: soma aos itens que ja estao na lista (mesmo servico soma na quantidade)
         let adicionados = 0;
@@ -534,9 +563,13 @@
         });
         renderItems();
         status.style.color = 'var(--success)';
-        status.innerText = adicionados > 0
-          ? 'Calculado com sucesso! ' + adicionados + ' item(ns) acrescentado(s) ao orcamento.'
-          : 'Calculado com sucesso!';
+        if (adicionados > 0) {
+          status.innerText = 'Calculado com sucesso! ' + adicionados + ' item(ns) acrescentado(s) ao orcamento.';
+        } else if (list.length > 0) {
+          status.innerText = 'Nenhum item da tabela encontrado nesse pedido. Confira a descricao ou adicione manualmente.';
+        } else {
+          status.innerText = 'Calculado com sucesso!';
+        }
       } catch (err) {
         status.style.color = 'var(--danger)';
         const msg = err.message || 'Erro desconhecido';

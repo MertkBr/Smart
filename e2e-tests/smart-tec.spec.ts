@@ -133,6 +133,27 @@ test('segundo cálculo ACRESCENTA aos itens (não substitui)', async ({ page }) 
   await expect(frame.locator('input[value="Instalacao de chuveiro"]')).toBeVisible();
 });
 
+test('nome e valor são corrigidos para os oficiais da tabela', async ({ page }) => {
+  // IA inventa nome com erro e valor errado — o app deve corrigir para a tabela
+  const frame = await setupMock(
+    page,
+    '{"itens":[{"descricao":"Instar chuveiro","quantidade":1,"valor_unitario":60}]}'
+  );
+  await expect(frame.getByText(/acrescentado/)).toBeVisible({ timeout: 10000 });
+  // Nome oficial da tabela e valor oficial (R$ 120), não os da IA
+  await expect(frame.locator('input[value="Instalacao de chuveiro"]')).toBeVisible();
+  await expect(frame.getByText('R$ 120,00')).toBeVisible();
+});
+
+test('item fora da tabela é descartado', async ({ page }) => {
+  const frame = await setupMock(
+    page,
+    '{"itens":[{"descricao":"Servico inexistente xyz","quantidade":1,"valor_unitario":999}]}'
+  );
+  await expect(frame.getByText(/Nenhum item da tabela/)).toBeVisible({ timeout: 10000 });
+  await expect(frame.getByText('R$ 0,00')).toBeVisible();
+});
+
 test('aba Config mostra campo da chave Gemini e botão testar', async ({ page }) => {
   await page.goto('/');
   const frame = page.frameLocator('iframe[title*="Smart Tec"]');
