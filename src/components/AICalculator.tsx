@@ -12,11 +12,17 @@ export default function AICalculator() {
     e.preventDefault()
     if (!expression.trim()) return
 
+    const apiKey = localStorage.getItem('gemini_api_key')
+    if (!apiKey) {
+      setError('Configure sua chave da API Gemini nas Configurações primeiro.')
+      return
+    }
+
     setLoading(true)
     setError('')
 
     try {
-      const response = await geminiService.calculate(expression)
+      const response = await geminiService.calculate(apiKey, expression)
       setResult(response)
     } catch (err) {
       setError(
@@ -33,6 +39,8 @@ export default function AICalculator() {
     setExpression((prev) => prev + value)
   }
 
+  const hasKey = !!localStorage.getItem('gemini_api_key')
+
   return (
     <div className="max-w-md mx-auto p-6">
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
@@ -45,6 +53,17 @@ export default function AICalculator() {
             <p className="text-sm text-gray-500">Potencializado por Gemini (Google)</p>
           </div>
         </div>
+
+        {!hasKey && (
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-amber-600 font-semibold">⚠️ Chave não configurada</span>
+            </div>
+            <p className="text-amber-700 text-sm">
+              Acesse as <strong>Configurações</strong> para inserir sua chave da API Gemini.
+            </p>
+          </div>
+        )}
 
         <form onSubmit={handleCalculate} className="space-y-4">
           <div>
@@ -65,7 +84,7 @@ export default function AICalculator() {
             <button
               type="button"
               onClick={() => handleQuickInsert('+')}
-              disabled={loading}
+              disabled={loading || !hasKey}
               className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:pointer-events-none transition-colors"
             >
               <Plus size={18} />
@@ -73,7 +92,7 @@ export default function AICalculator() {
             <button
               type="button"
               onClick={() => handleQuickInsert('-')}
-              disabled={loading}
+              disabled={loading || !hasKey}
               className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:pointer-events-none transition-colors"
             >
               <Minus size={18} />
@@ -81,7 +100,7 @@ export default function AICalculator() {
             <button
               type="button"
               onClick={() => handleQuickInsert('*')}
-              disabled={loading}
+              disabled={loading || !hasKey}
               className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:pointer-events-none transition-colors"
             >
               <X size={18} />
@@ -89,7 +108,7 @@ export default function AICalculator() {
             <button
               type="button"
               onClick={() => handleQuickInsert('/')}
-              disabled={loading}
+              disabled={loading || !hasKey}
               className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 font-medium disabled:opacity-50 disabled:pointer-events-none transition-colors"
             >
               <Divide size={18} />
@@ -98,7 +117,7 @@ export default function AICalculator() {
 
           <button
             type="submit"
-            disabled={loading || !expression.trim()}
+            disabled={loading || !expression.trim() || !hasKey}
             className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:pointer-events-none rounded-lg text-white font-semibold transition-colors flex items-center justify-center gap-2"
           >
             {loading ? (
@@ -117,7 +136,6 @@ export default function AICalculator() {
             )}
           </button>
         </form>
-      </div>
 
       {result && (
         <div className="bg-green-50 border border-green-200 rounded-lg p-4">
@@ -136,21 +154,7 @@ export default function AICalculator() {
           </div>
         </div>
       )}
-
-      {!import.meta.env.VITE_GEMINI_API_KEY && (
-        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
-          <h3 className="text-sm font-semibold text-amber-800 mb-2">⚠️ Chave de API não configurada</h3>
-          <p className="text-sm text-amber-700">
-            Crie um arquivo <code className="bg-amber-100 px-1 py-0.5 rounded">.env</code> na raiz do projeto com:
-          </p>
-          <code className="block bg-amber-100 px-2 py-1 rounded text-sm text-amber-800 mt-2">
-            VITE_GEMINI_API_KEY=sua_chave_aqui
-          </code>
-          <p className="text-xs text-amber-600 mt-2">
-            Obtenha sua chave gratuitamente em: https://aistudio.google.com/
-          </p>
-        </div>
-      )}
+      </div>
     </div>
   )
 }

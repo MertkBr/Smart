@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import AICalculator from '@/components/AICalculator'
 
 export default function Index() {
@@ -13,6 +14,15 @@ export default function Index() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <AICalculator />
+        </div>
+
+        <div className="mt-12 text-center">
+          <Link
+            to="/configuracoes"
+            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-semibold transition-colors"
+          >
+            ⚙️ Configurar chave da API
+          </Link>
         </div>
       </div>
     </div>
