@@ -305,7 +305,7 @@
       }
       if (!key.startsWith('AIza')) {
         status.style.color = 'var(--danger)';
-        status.innerText = 'A chave do Gemini deve começar com AIza. Verifique se colou a chave completa.';
+        status.innerText = 'A chave deve começar com AIza (A-I-z-a). Você colou começando com "' + key.slice(0, 6) + '...". Copie a chave completa no AI Studio (ícone de copiar) e cole novamente.';
         return;
       }
 
@@ -393,7 +393,7 @@
         return alert('Esta é uma chave da Groq. Este app usa Gemini: crie uma chave AIza... em aistudio.google.com e salve na aba Config.');
       }
       if (!cleanKey.startsWith('AIza')) {
-        return alert('Chave inválida: a chave do Gemini deve começar com AIza. Verifique na aba Config.');
+        return alert('Chave inválida: deve começar com AIza (A-I-z-a). Você colou começando com "' + cleanKey.slice(0, 6) + '...". Copie a chave completa no AI Studio e salve na aba Config.');
       }
       const pedido = document.getElementById('prompt-input').value.trim();
       if (!pedido) return alert('Descreva o servico primeiro.');
