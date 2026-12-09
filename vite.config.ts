@@ -10,8 +10,4 @@ export default defineConfig({
     },
   },
   base: '/Smart/',
-<<<<<<< HEAD
 })
-=======
-})
->>>>>>> 92e309aaa3d523b12ac61c3d2e0e9452a70d1f81

@@ -14,10 +14,7 @@
   },
   "dependencies": {
     "@playwright/test": "^1.65.2",
-<<<<<<< HEAD
     "gh-pages": "^6.3.0",
-=======
->>>>>>> 92e309aaa3d523b12ac61c3d2e0e9452a70d1f81
     "lucide-react": "^0.453.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -38,8 +35,4 @@
     "typescript": "^5.5.3",
     "vite": "^5.4.0"
   }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> 92e309aaa3d523b12ac61c3d2e0e9452a70d1f81
