@@ -26,15 +26,31 @@ class GeminiService {
       const supportedMethods: string[] = model.supportedGenerationMethods || []
 
       // Usar apenas modelos que suportam generateContent
-      if (supportedMethods.includes('generateContent')) {
-        // Extrair apenas o nome do modelo (ex: "models/gemini-2.0-flash" -> "gemini-2.0-flash")
-        const modelName = name.replace('models/', '')
-        models.push(modelName)
+      if (!supportedMethods.includes('generateContent')) {
+        continue
       }
+
+      // Extrair apenas o nome do modelo (ex: "models/gemini-2.0-flash" -> "gemini-2.0-flash")
+      const modelName = name.replace('models/', '')
+
+      // Excluir modelos de TTS (text-to-speech) e outros não adequados para texto
+      if (modelName.includes('tts')) {
+        continue
+      }
+
+      models.push(modelName)
     }
 
-    // Ordenar: modelos mais recentes primeiro
-    const priority = ['gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash-8b', 'gemini-1.5-flash']
+    // Ordenar: modelos de texto mais recentes primeiro
+    const priority = [
+      'gemini-2.5-flash',
+      'gemini-2.5-pro',
+      'gemini-2.0-flash',
+      'gemini-2.0-flash-lite',
+      'gemini-1.5-flash-8b',
+      'gemini-1.5-flash',
+      'gemini-1.5-pro',
+    ]
     models.sort((a, b) => {
       const aIdx = priority.indexOf(a)
       const bIdx = priority.indexOf(b)
@@ -97,7 +113,7 @@ class GeminiService {
 
     if (availableModels.length === 0) {
       throw new Error(
-        'Nenhum modelo Gemini disponível para esta chave. Verifique se a chave tem acesso à API.'
+        'Nenhum modelo de texto Gemini disponível para esta chave. Verifique se a chave tem acesso à API.'
       )
     }
 
@@ -108,8 +124,8 @@ class GeminiService {
         return await this.callModel(apiKey, model, expression)
       } catch (err) {
         lastError = err instanceof Error ? err : new Error(String(err))
-        // Se o erro for 404 (modelo não encontrado), tenta o próximo
-        if (lastError.message.includes('404')) {
+        // Se o erro for 404 (modelo não encontrado) ou 400 (modalidade não suportada), tenta o próximo
+        if (lastError.message.includes('404') || lastError.message.includes('400')) {
           continue
         }
         // Para outros erros (chave inválida, cota, etc.), não adianta trocar de modelo
