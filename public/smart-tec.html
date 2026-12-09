@@ -272,30 +272,65 @@
       return (text || '').trim();
     }
 
+    // Modelo que já funcionou: fica em memória E salvo no navegador,
+    // para os próximos cálculos (e próximas aberturas) irem direto nele.
     let cachedModel = null;
     let cachedKey = '';
+    try {
+      const saved = JSON.parse(localStorage.getItem('st_model') || 'null');
+      if (saved && saved.model) { cachedModel = saved.model; cachedKey = saved.key || ''; }
+    } catch (e) { /* ignora */ }
+
+    function rememberModel(key, model) {
+      cachedModel = model;
+      cachedKey = key;
+      try { localStorage.setItem('st_model', JSON.stringify({ key: key, model: model })); } catch (e) { /* ignora */ }
+    }
+
+    function forgetModel() {
+      cachedModel = null;
+      cachedKey = '';
+      try { localStorage.removeItem('st_model'); } catch (e) { /* ignora */ }
+    }
 
     async function geminiGenerate(key, promptText) {
-      // Caminho rápido: usa direto o modelo que já funcionou para esta chave
+      // 1) Caminho rápido: modelo salvo (memória ou navegador) — sem buscar lista
       if (cachedModel && cachedKey === key) {
         try {
           return await callGeminiModel(key, cachedModel, promptText);
         } catch (err) {
           if (err.status === 404 || err.status === 400 || err.status === 503) {
-            cachedModel = null; // modelo parou de funcionar: volta à descoberta
+            forgetModel(); // modelo parou de funcionar: volta à descoberta
           } else {
             throw err;
           }
         }
       }
-      const models = await fetchGeminiModels(key);
-      if (!models.length) throw new Error('Nenhum modelo de texto Gemini disponível para esta chave.');
+      // 2) Tenta direto os modelos mais comuns (sem gastar uma chamada só para listar)
+      const diretos = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-pro'];
       let lastErr = null;
-      for (const model of models) {
+      for (const model of diretos) {
         try {
           const text = await callGeminiModel(key, model, promptText);
-          cachedModel = model;
-          cachedKey = key;
+          rememberModel(key, model);
+          return text;
+        } catch (err) {
+          lastErr = err;
+          if (err.status === 404 || err.status === 400 || err.status === 503) continue;
+          throw err;
+        }
+      }
+      // 3) Último recurso: descobre os modelos da chave (máx. 3 tentativas)
+      const models = await fetchGeminiModels(key);
+      if (!models.length) throw new Error('Nenhum modelo de texto Gemini disponível para esta chave.');
+      let tentativas = 0;
+      for (const model of models) {
+        if (diretos.includes(model)) continue;
+        if (tentativas >= 3) break;
+        tentativas++;
+        try {
+          const text = await callGeminiModel(key, model, promptText);
+          rememberModel(key, model);
           return text;
         } catch (err) {
           lastErr = err;
@@ -422,8 +457,16 @@
       const pedido = document.getElementById('prompt-input').value.trim();
       if (!pedido) return alert('Descreva o servico primeiro.');
       const status = document.getElementById('ai-status');
+      const btnCalc = document.querySelector('#tab-orcamento .btn-primary');
+      const btnOriginal = btnCalc ? btnCalc.innerText : '';
+      if (btnCalc) { btnCalc.disabled = true; btnCalc.innerText = '⏳ Calculando...'; }
       status.style.color = 'var(--primary)';
-      status.innerText = 'Calculando com Gemini...';
+      const inicio = Date.now();
+      status.innerText = '⏳ Calculando com Gemini...';
+      const timer = setInterval(function() {
+        const seg = Math.round((Date.now() - inicio) / 1000);
+        status.innerText = '⏳ Calculando com Gemini... (' + seg + 's)';
+      }, 1000);
       const tabelaTxt = priceTable.map(function(p) { return p.name + ' = R$' + p.price.toFixed(2) + ' (' + (p.rule || '') + ')'; }).join('; ');
       const sys = 'Voce e o orcamentista da Smart Tec. Calcule APENAS mao de obra eletrica usando SOMENTE esta tabela de precos: ' + tabelaTxt + '. Ignore materiais. Use o nome EXATO do servico da tabela na descricao. Exemplos: pedido "instalar 1 chuveiro" -> {"itens":[{"descricao":"Instalacao de chuveiro","quantidade":1,"valor_unitario":120}]}; pedido "1 tomada simples" -> {"itens":[{"descricao":"Tomada simples","quantidade":1,"valor_unitario":60}]}. IMPORTANTE: Responda SOMENTE com JSON puro, sem markdown, sem ```, sem explicacoes, sem texto antes ou depois. Formato exato: {"itens":[{"descricao":"Nome exato da tabela","quantidade":1,"valor_unitario":60}]}';
       try {
@@ -502,6 +545,9 @@
         } else {
           status.innerText = 'Erro: ' + msg;
         }
+      } finally {
+        clearInterval(timer);
+        if (btnCalc) { btnCalc.disabled = false; btnCalc.innerText = btnOriginal; }
       }
         }
     
