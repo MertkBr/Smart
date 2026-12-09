@@ -316,8 +316,12 @@
 
       try {
         await geminiGenerate(key, 'Responda apenas: OK');
+        // Salva automaticamente para o cálculo funcionar sem precisar clicar em Salvar
+        const cfg = JSON.parse(localStorage.getItem('st_config')) || {};
+        cfg.apiKey = key;
+        localStorage.setItem('st_config', JSON.stringify(cfg));
         status.style.color = 'var(--success)';
-        status.innerText = '✅ Conexão funcionando! Chave válida. Clique em Salvar Configurações.';
+        status.innerText = '✅ Conexão funcionando! Chave válida e salva neste dispositivo. Pode usar o Calcular com IA.';
       } catch (err) {
         status.style.color = 'var(--danger)';
         const msg = err.message || 'Erro desconhecido';
@@ -387,7 +391,9 @@
 
         async function calcularComIA() {
       const cfg = JSON.parse(localStorage.getItem('st_config')) || {};
-      const cleanKey = (cfg.apiKey || '').replace(/[\r\n\s]+/g, '').trim();
+      const savedKey = (cfg.apiKey || '').replace(/[\r\n\s]+/g, '').trim();
+      const fieldKey = getCleanGeminiKey();
+      const cleanKey = fieldKey || savedKey;
       if (!cleanKey) return alert('Configure sua API Key Gemini na aba Config!');
       if (cleanKey.startsWith('gsk_')) {
         return alert('Esta é uma chave da Groq. Este app usa Gemini: crie uma chave em aistudio.google.com e salve na aba Config.');
