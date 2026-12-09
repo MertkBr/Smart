@@ -406,11 +406,18 @@
       const status = document.getElementById('ai-status');
       status.style.color = 'var(--primary)';
       status.innerText = 'Calculando com Gemini...';
-      const sys = 'Voce e o orcamentista da Smart Tec. Calcule APENAS mao de obra eletrica usando esta tabela: ' + JSON.stringify(priceTable) + '. Ignore materiais. Tomada simples=60, dupla=65, tripla=70. Responda APENAS JSON valido: {"itens":[{"descricao":"Servico","quantidade":1,"valor_unitario":60}]}';
+      const sys = 'Voce e o orcamentista da Smart Tec. Calcule APENAS mao de obra eletrica usando esta tabela: ' + JSON.stringify(priceTable) + '. Ignore materiais. Tomada simples=60, dupla=65, tripla=70. IMPORTANTE: Responda SOMENTE com JSON puro, sem markdown, sem ```, sem explicacoes, sem texto antes ou depois. Formato exato: {"itens":[{"descricao":"Servico","quantidade":1,"valor_unitario":60}]}';
       try {
         const rawText = await geminiGenerate(cleanKey, sys + '\n\nPedido do cliente: ' + pedido);
         let raw = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-        currentItems = JSON.parse(raw).itens || [];
+        // Extrai o bloco JSON mesmo se a IA responder com texto antes/depois
+        const start = raw.indexOf('{');
+        const end = raw.lastIndexOf('}');
+        if (start !== -1 && end !== -1 && end > start) {
+          raw = raw.slice(start, end + 1);
+        }
+        const parsed = JSON.parse(raw);
+        currentItems = parsed.itens || parsed.items || [];
         renderItems();
         status.style.color = 'var(--success)';
         status.innerText = 'Calculado com sucesso!';
